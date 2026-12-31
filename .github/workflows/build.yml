@@ -1,0 +1,87 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04 # oldest supported glibc
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
+      - run: go vet . && go test .
+      - name: Build packages
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) VERSION=${GITHUB_REF_NAME#v};; *) VERSION=0.0.0;; esac
+          export VERSION
+          go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o build/insta-downloader .
+          mkdir dist
+          for format in deb rpm archlinux; do
+            go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2 package -f packaging/nfpm.yaml -p $format -t dist/
+          done
+          ls -l dist
+      - uses: actions/upload-artifact@v7
+        with: { name: linux, path: dist/ }
+
+  install:
+    needs: linux
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: 'ubuntu:22.04', run: 'apt-get update -q && apt-get install -yq --no-install-recommends ./*.deb' }
+          - { image: 'ubuntu:26.04', run: 'apt-get update -q && apt-get install -yq --no-install-recommends ./*.deb' }
+          - { image: 'debian:12', run: 'apt-get update -q && apt-get install -yq --no-install-recommends ./*.deb' }
+          - { image: 'fedora:latest', run: 'dnf install -y --setopt=install_weak_deps=False ./*.rpm' }
+          - { image: 'archlinux:latest', run: 'pacman -Syu --noconfirm && pacman -U --noconfirm ./*.pkg.tar.zst' }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: linux }
+      - name: Install and start in ${{ matrix.image }}
+        run: docker run --rm -v "$PWD:/pkg" -w /pkg ${{ matrix.image }} sh -ec '${{ matrix.run }}; insta-downloader --version'
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable }
+      - run: go vet . && go test .
+      - name: Build
+        shell: bash
+        env: { CGO_ENABLED: '0' }
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) VERSION=${GITHUB_REF_NAME#v};; *) VERSION=0.0.0;; esac
+          # The icon, manifest and version of the exe; go build picks up *.syso.
+          printf '#define VERSION_NUMBERS %s,0\n#define VERSION_TEXT "%s"\n#include "windows.rc"\n' \
+            "${VERSION//./,}" "$VERSION" > packaging/build.rc
+          (cd packaging && windres -i build.rc -O coff -o ../rsrc_windows_amd64.syso)
+          go build -trimpath -ldflags "-H windowsgui -s -w -X main.version=$VERSION" -o dist/InstaDownloader.exe .
+      - name: Smoke test
+        shell: pwsh
+        run: packaging/smoke.ps1
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: dist/ }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: windows-screenshot, path: smoke/, if-no-files-found: ignore }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [install, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: '{linux,windows}', merge-multiple: true, path: dist }
+      - run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        env: { GH_TOKEN: '${{ github.token }}' }

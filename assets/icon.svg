@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b2ee6"/><stop offset=".55" stop-color="#b532c9"/><stop offset="1" stop-color="#ff7a59"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f1e6ff"/>
+    </linearGradient>
+    <clipPath id="photo"><rect x="104" y="84" width="304" height="264" rx="40"/></clipPath>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="150" y="60" width="212" height="60" rx="30" fill="#fff" opacity=".35"/>
+  <g clip-path="url(#photo)">
+    <rect x="104" y="84" width="304" height="264" fill="url(#sky)"/>
+    <circle cx="178" cy="158" r="30" fill="#ffb74a"/>
+    <path d="M84 348 L196 216 L262 292 L316 226 L428 348 Z" fill="#b98cf5"/>
+    <path d="M84 372 L160 282 L236 372 Z" fill="#8f5bea"/>
+  </g>
+  <circle cx="256" cy="362" r="98" fill="url(#bg)"/>
+  <circle cx="256" cy="362" r="82" fill="#fff"/>
+  <path d="M256 312 V396 M218 362 L256 400 L294 362" fill="none" stroke="#7a35e0" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

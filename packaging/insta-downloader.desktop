@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Insta Downloader
+Comment=Save the images and videos of an Instagram post
+Comment[tr]=Instagram gönderilerindeki resim ve videoları kaydet
+Exec=insta-downloader
+Icon=insta-downloader
+Terminal=false
+Categories=Network;
+Keywords=instagram;reel;download;indir;
+StartupWMClass=insta-downloader

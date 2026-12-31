@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Insta Downloader</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form id="form">
+  <input id="url" type="text" placeholder="https://www.instagram.com/p/…" spellcheck="false" autocomplete="off" autofocus>
+  <button id="preview"></button>
+  <button id="save" type="button" class="primary" disabled></button>
+</form>
+<main id="gallery"></main>
+<footer>
+  <span id="spinner" hidden></span>
+  <span id="status" role="status"></span>
+  <label id="allLabel" hidden><input id="all" type="checkbox"> <span id="allText"></span></label>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
